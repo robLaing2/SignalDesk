@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SignalDesk</title>
+    <link rel="stylesheet" href="/css/site.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>SignalDesk</h1>
+        <p>
+          Price widgets use Finnhub when <code>Finnhub:ApiKey</code> is set; economic series use FRED when
+          <code>Fred:ApiKey</code> is set. Without keys, data is fake / demo.
+        </p>
+      </header>
+
+      <section class="panel">
+        <h2>Add widget</h2>
+        <form id="add-form">
+          <div class="row">
+            <div>
+              <label for="widget-type">Type</label>
+              <select id="widget-type" aria-label="Widget type">
+                <option value="price">Equity quotes (symbols)</option>
+                <option value="economicSeries">Economic series (FRED)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row two">
+            <div>
+              <label for="title">Title</label>
+              <input id="title" type="text" placeholder="e.g. Tech or US labour" required />
+            </div>
+            <div id="price-field">
+              <label for="symbols">Symbols (comma-separated)</label>
+              <input
+                id="symbols"
+                type="text"
+                placeholder="AAPL, MSFT"
+                value="AAPL, MSFT"
+              />
+            </div>
+          </div>
+          <div class="row" id="economic-field" hidden>
+            <div>
+              <label for="series-ids">FRED series IDs (comma-separated)</label>
+              <input
+                id="series-ids"
+                type="text"
+                placeholder="UNRATE, CPIAUCSL"
+                value="UNRATE"
+              />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Add widget</button>
+          <p id="form-msg" class="msg" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Your widgets</h2>
+        <p id="list-status" class="msg" aria-live="polite"></p>
+        <ul id="widget-list" class="widget-list"></ul>
+      </section>
+
+      <footer>
+        API: <code>/api/widgets</code> ·
+        <a href="/swagger">OpenAPI (Swagger)</a>.
+      </footer>
+    </div>
+    <script src="/js/app.js" defer></script>
+  </body>
+</html>

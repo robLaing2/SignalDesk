@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SignalDesk.Application\SignalDesk.Application.csproj" />
+    <ProjectReference Include="..\SignalDesk.Presentation\SignalDesk.Presentation.csproj" />
+    <ProjectReference Include="..\SignalDesk.Infrastructure\SignalDesk.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FastEndpoints" Version="8.1.0" />
+    <PackageReference Include="FastEndpoints.Swagger" Version="8.1.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>signaldesk-web-7f8e9d0c-1a2b-4c3d-8e9f-aabbccddeeff</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

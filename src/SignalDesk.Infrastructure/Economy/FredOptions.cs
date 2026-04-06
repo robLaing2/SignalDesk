@@ -1,0 +1,9 @@
+namespace SignalDesk.Infrastructure.Economy;
+
+public sealed class FredOptions
+{
+    public const string SectionName = "Fred";
+
+    /// <summary>FRED API key from https://fred.stlouisfed.org/docs/api/api_key.html</summary>
+    public string ApiKey { get; set; } = "";
+}
