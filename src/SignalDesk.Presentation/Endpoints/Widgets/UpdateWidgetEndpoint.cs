@@ -16,7 +16,7 @@ public sealed class UpdateWidgetEndpoint(DashboardService dashboard) : Endpoint<
     {
         try
         {
-            var ok = dashboard.UpdateWidget(req.Id, req.Type, req.Title, req.ConfigurationJson, req.SortOrder);
+            var ok = dashboard.UpdateWidget(req.Id, req.Type, req.ConfigurationJson, req.SortOrder);
             if (!ok)
                 await Send.NotFoundAsync(ct);
             else

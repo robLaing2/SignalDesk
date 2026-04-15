@@ -42,14 +42,16 @@ public sealed class WidgetDataService
         Widget widget,
         CancellationToken cancellationToken)
     {
-        var symbols = PriceWidgetConfiguration.ParseSymbols(widget.ConfigurationJson);
-        if (symbols.Count == 0)
+        var symbol = PriceWidgetConfiguration.ParseSymbol(widget.ConfigurationJson);
+        if (string.IsNullOrEmpty(symbol))
         {
             throw new InvalidOperationException(
-                "Price widget configuration must include at least one symbol in \"symbols\".");
+                "Price widget configuration must include a non-empty \"symbol\".");
         }
 
-        var quotes = await _market.GetQuotesAsync(symbols, cancellationToken).ConfigureAwait(false);
+        var quotes = await _market
+            .GetQuotesAsync([symbol], cancellationToken)
+            .ConfigureAwait(false);
         var dtos = quotes
             .Select(q => new PriceQuoteDto(q.Symbol, q.LastPrice, q.Currency, q.AsOf))
             .ToList();
@@ -61,24 +63,20 @@ public sealed class WidgetDataService
         Widget widget,
         CancellationToken cancellationToken)
     {
-        var (seriesIds, limit) = EconomicWidgetConfiguration.Parse(widget.ConfigurationJson);
-        if (seriesIds.Count == 0)
+        var (seriesId, limit) = EconomicWidgetConfiguration.Parse(widget.ConfigurationJson);
+        if (string.IsNullOrEmpty(seriesId))
         {
             throw new InvalidOperationException(
-                "Economic series widget configuration must include at least one id in \"seriesIds\".");
+                "Economic series widget configuration must include a non-empty \"seriesId\".");
         }
 
-        var seriesList = new List<EconomicSeriesDto>(seriesIds.Count);
-        foreach (var id in seriesIds)
-        {
-            var observations = await _economic
-                .GetObservationsAsync(id, limit, cancellationToken)
-                .ConfigureAwait(false);
-            var dtos = observations
-                .Select(o => new EconomicObservationDto(o.Date, o.Value))
-                .ToList();
-            seriesList.Add(new EconomicSeriesDto(id, dtos));
-        }
+        var observations = await _economic
+            .GetObservationsAsync(seriesId, limit, cancellationToken)
+            .ConfigureAwait(false);
+        var dtos = observations
+            .Select(o => new EconomicObservationDto(o.Date, o.Value))
+            .ToList();
+        var seriesList = new List<EconomicSeriesDto> { new(seriesId, dtos) };
 
         return new WidgetDataDto("economic", null, seriesList);
     }

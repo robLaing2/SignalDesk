@@ -85,6 +85,10 @@ input:focus {
   border-color: var(--accent);
 }
 
+.config-field.hidden {
+  display: none !important;
+}
+
 .row {
   display: grid;
   gap: 0.75rem;

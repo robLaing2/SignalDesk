@@ -17,7 +17,7 @@ public sealed class CreateWidgetEndpoint(DashboardService dashboard) : Endpoint<
     {
         try
         {
-            var dto = dashboard.AddWidget(req.Type, req.Title, req.ConfigurationJson, req.SortOrder);
+            var dto = dashboard.AddWidget(req.Type, req.ConfigurationJson, req.SortOrder);
             HttpContext.Response.Headers.Location = $"/api/widgets/{dto.Id}";
             await Send.ResponseAsync(dto, StatusCodes.Status201Created, ct);
         }

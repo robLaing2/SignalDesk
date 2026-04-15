@@ -14,27 +14,21 @@ public sealed class DashboardService
     public IReadOnlyList<WidgetDto> GetWidgets() =>
         _store.GetAll().Select(ToDto).ToList();
 
-    public WidgetDto AddWidget(WidgetType type, string title, string configurationJson, int sortOrder = 0)
+    public WidgetDto AddWidget(WidgetType type, string configurationJson, int sortOrder = 0)
     {
-        if (string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Title is required.", nameof(title));
-
         ArgumentNullException.ThrowIfNull(configurationJson);
 
         ValidateConfiguration(type, configurationJson);
 
-        var widget = new Widget(WidgetId.New(), type, title.Trim(), configurationJson, sortOrder);
+        var widget = new Widget(WidgetId.New(), type, configurationJson, sortOrder);
         _store.Add(widget);
         return ToDto(widget);
     }
 
     public bool RemoveWidget(Guid id) => _store.Remove(WidgetId.From(id));
 
-    public bool UpdateWidget(Guid id, WidgetType type, string title, string configurationJson, int sortOrder)
+    public bool UpdateWidget(Guid id, WidgetType type, string configurationJson, int sortOrder)
     {
-        if (string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Title is required.", nameof(title));
-
         ArgumentNullException.ThrowIfNull(configurationJson);
 
         ValidateConfiguration(type, configurationJson);
@@ -43,7 +37,7 @@ public sealed class DashboardService
         if (_store.GetById(wid) is null)
             return false;
 
-        var updated = new Widget(wid, type, title.Trim(), configurationJson, sortOrder);
+        var updated = new Widget(wid, type, configurationJson, sortOrder);
         return _store.Update(updated);
     }
 
@@ -63,5 +57,5 @@ public sealed class DashboardService
     }
 
     private static WidgetDto ToDto(Widget w) =>
-        new(w.Id.Value, w.Type, w.Title, w.ConfigurationJson, w.SortOrder);
+        new(w.Id.Value, w.Type, w.ConfigurationJson, w.SortOrder);
 }

@@ -1,23 +1,25 @@
 const api = "/api/widgets";
 
+/** Avoid stale widget lists after POST (browser HTTP cache). */
+const fetchJson = (url, options = {}) =>
+  fetch(url, { cache: "no-store", ...options });
+
 function el(id) {
   return document.getElementById(id);
 }
 
-function buildPriceConfigJson(symbolsText) {
-  const symbols = symbolsText
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return JSON.stringify({ symbols });
+function buildPriceConfigJson(symbolText) {
+  const raw = symbolText.trim();
+  const symbol =
+    raw.split(/[,\s]+/).map((s) => s.trim()).find(Boolean) || "";
+  return JSON.stringify({ symbol: symbol.toUpperCase() });
 }
 
 function buildEconomicConfigJson(seriesText) {
-  const seriesIds = seriesText
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return JSON.stringify({ seriesIds, limit: 24 });
+  const raw = seriesText.trim();
+  const seriesId =
+    raw.split(/[,\s]+/).map((s) => s.trim()).find(Boolean) || "";
+  return JSON.stringify({ seriesId: seriesId.toUpperCase(), limit: 24 });
 }
 
 function syncTypeFields() {
@@ -25,8 +27,19 @@ function syncTypeFields() {
   const priceField = el("price-field");
   const economicField = el("economic-field");
   const isPrice = type === "price";
-  priceField.hidden = !isPrice;
-  economicField.hidden = isPrice;
+  priceField.classList.toggle("hidden", !isPrice);
+  economicField.classList.toggle("hidden", isPrice);
+}
+
+function widgetLabel(w) {
+  try {
+    const c = JSON.parse(w.configurationJson || "{}");
+    if (c.symbol) return String(c.symbol).toUpperCase();
+    if (c.seriesId) return String(c.seriesId).toUpperCase();
+  } catch {
+    /* ignore */
+  }
+  return String(w.type);
 }
 
 async function loadWidgets() {
@@ -36,7 +49,7 @@ async function loadWidgets() {
   list.innerHTML = "";
 
   try {
-    const res = await fetch(api);
+    const res = await fetchJson(api);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const widgets = await res.json();
     status.textContent =
@@ -59,7 +72,7 @@ async function loadWidgets() {
         </div>
         <div class="quotes" hidden></div>
       `;
-      li.querySelector(".widget-title").textContent = w.title;
+      li.querySelector(".widget-title").textContent = widgetLabel(w);
       li.querySelector(".widget-meta").textContent = `${w.type} · ${w.id}`;
       li.querySelector(".btn-load").addEventListener("click", () =>
         loadWidgetData(w.id, li.querySelector(".quotes")),
@@ -80,7 +93,7 @@ async function loadWidgetData(id, container) {
   container.hidden = false;
   container.innerHTML = '<p class="msg">Loading…</p>';
   try {
-    const res = await fetch(`${api}/${id}/data`);
+    const res = await fetchJson(`${api}/${id}/data`);
     if (res.status === 404) {
       container.innerHTML =
         '<p class="msg error">No data (widget missing or unsupported type).</p>';
@@ -104,7 +117,7 @@ async function loadWidgetData(id, container) {
         )
         .join("");
       container.innerHTML = `
-        <p class="msg">Quotes</p>
+        <p class="msg">Quote</p>
         <table>
           <thead><tr><th>Symbol</th><th>Last</th><th>Ccy</th><th>As of</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -129,7 +142,7 @@ async function loadWidgetData(id, container) {
             <table><thead><tr><th>Date</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table></div>`;
         })
         .join("");
-      container.innerHTML = `<p class="msg">Economic series (FRED / demo)</p>${blocks}`;
+      container.innerHTML = `<p class="msg">FRED series</p>${blocks}`;
       return;
     }
     container.innerHTML = `<p class="msg error">Unknown response kind: ${escapeHtml(kind)}</p>`;
@@ -159,28 +172,20 @@ async function addWidget(ev) {
   msg.textContent = "";
   msg.className = "msg";
 
-  const title = el("title").value.trim();
   const widgetType = el("widget-type").value;
-  if (!title) {
-    msg.className = "msg error";
-    msg.textContent = "Title is required.";
-    return;
-  }
-
   let configurationJson;
   if (widgetType === "price") {
-    configurationJson = buildPriceConfigJson(el("symbols").value);
+    configurationJson = buildPriceConfigJson(el("symbol").value);
   } else {
-    configurationJson = buildEconomicConfigJson(el("series-ids").value);
+    configurationJson = buildEconomicConfigJson(el("series-id").value);
   }
 
   try {
-    const res = await fetch(api, {
+    const res = await fetchJson(api, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: widgetType,
-        title,
         configurationJson,
         sortOrder: 0,
       }),
@@ -189,8 +194,12 @@ async function addWidget(ev) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `HTTP ${res.status}`);
     }
+    msg.className = "msg";
+    msg.textContent = "Widget added.";
     el("add-form").reset();
     el("widget-type").value = "price";
+    el("symbol").value = "AAPL";
+    el("series-id").value = "UNRATE";
     syncTypeFields();
     await loadWidgets();
   } catch (e) {
@@ -202,7 +211,7 @@ async function addWidget(ev) {
 async function removeWidget(id) {
   if (!confirm("Remove this widget?")) return;
   try {
-    const res = await fetch(`${api}/${id}`, { method: "DELETE" });
+    const res = await fetchJson(`${api}/${id}`, { method: "DELETE" });
     if (!res.ok && res.status !== 204) throw new Error(`HTTP ${res.status}`);
     await loadWidgets();
   } catch (e) {
