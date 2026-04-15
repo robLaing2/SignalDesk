@@ -1,13 +1,15 @@
-using System.Text.Json;
+using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Refit;
 using SignalDesk.Application.Ports;
-using SignalDesk.Domain.Market;
+using SignalDesk.Core.Market;
+using SignalDesk.Infrastructure.MarketData.Models;
 
 namespace SignalDesk.Infrastructure.MarketData;
 
 public sealed class FinnhubMarketDataProvider(
-    IHttpClientFactory httpClientFactory,
+    IFinnhubApi api,
     IOptions<FinnhubOptions> options,
     ILogger<FinnhubMarketDataProvider> logger) : IMarketDataProvider
 {
@@ -21,7 +23,6 @@ public sealed class FinnhubMarketDataProvider(
         if (string.IsNullOrEmpty(key))
             throw new InvalidOperationException("Finnhub:ApiKey is not configured.");
 
-        var client = httpClientFactory.CreateClient("Finnhub");
         var distinct = symbols
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
@@ -32,7 +33,7 @@ public sealed class FinnhubMarketDataProvider(
         foreach (var sym in distinct)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var quote = await FetchQuoteAsync(client, key, sym.ToUpperInvariant(), cancellationToken)
+            var quote = await FetchQuoteAsync(key, sym.ToUpperInvariant(), cancellationToken)
                 .ConfigureAwait(false);
             if (quote is not null)
                 results.Add(quote);
@@ -41,51 +42,92 @@ public sealed class FinnhubMarketDataProvider(
         return results;
     }
 
+    public async Task<IReadOnlyList<PriceHistoryPoint>> GetPriceHistoryAsync(
+        string symbol,
+        CancellationToken cancellationToken = default)
+    {
+        var key = _options.ApiKey.Trim();
+        if (string.IsNullOrEmpty(key))
+            throw new InvalidOperationException("Finnhub:ApiKey is not configured.");
+
+        var sym = symbol.Trim().ToUpperInvariant();
+        if (sym.Length == 0)
+            return Array.Empty<PriceHistoryPoint>();
+
+        var to = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var from = DateTimeOffset.UtcNow.AddDays(-150).ToUnixTimeSeconds();
+
+        try
+        {
+            var response = await api
+                .GetCandleAsync(sym, "D", from, to, key, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!string.IsNullOrEmpty(response.Error))
+            {
+                return Array.Empty<PriceHistoryPoint>();
+            }
+
+            if (response.Status != "ok" || response.Close == null || response.Timestamp == null)
+                return Array.Empty<PriceHistoryPoint>();
+
+            var n = Math.Min(response.Close.Length, response.Timestamp.Length);
+            if (n == 0)
+                return Array.Empty<PriceHistoryPoint>();
+
+            var list = new List<PriceHistoryPoint>(n);
+            for (var i = 0; i < n; i++)
+            {
+                list.Add(new PriceHistoryPoint(
+                    DateTimeOffset.FromUnixTimeSeconds(response.Timestamp[i]),
+                    response.Close[i]));
+            }
+
+            list.Sort((a, b) => a.AsOf.CompareTo(b.AsOf));
+            return list;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (ApiException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+        {
+            // Stock candles require a paid Finnhub plan; free keys return 403.
+            logger.LogDebug(
+                "Finnhub candles not available for {Symbol} (HTTP {Status}). Sparkline will use quote fallback.",
+                sym,
+                (int)ex.StatusCode);
+            return Array.Empty<PriceHistoryPoint>();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Finnhub candle request failed for {Symbol}", sym);
+            return Array.Empty<PriceHistoryPoint>();
+        }
+    }
+
     private async Task<PriceQuote?> FetchQuoteAsync(
-        HttpClient client,
         string token,
         string symbol,
         CancellationToken cancellationToken)
     {
-        var url =
-            $"quote?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(token)}";
-
         try
         {
-            using var response = await client
-                .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            var response = await api
+                .GetQuoteAsync(symbol, token, cancellationToken)
                 .ConfigureAwait(false);
 
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-            if (!response.IsSuccessStatusCode)
+            if (!string.IsNullOrEmpty(response.Error))
             {
-                logger.LogWarning(
-                    "Finnhub HTTP {Status} for {Symbol}: {Body}",
-                    (int)response.StatusCode,
-                    symbol,
-                    body);
+                logger.LogWarning("Finnhub error for {Symbol}: {Error}", symbol, response.Error);
                 return null;
             }
 
-            using var doc = JsonDocument.Parse(body);
-            var root = doc.RootElement;
+            var current = response.CurrentPrice;
 
-            if (root.TryGetProperty("error", out var err))
+            if (current == 0m)
             {
-                logger.LogWarning("Finnhub error for {Symbol}: {Error}", symbol, err.GetString());
-                return null;
-            }
-
-            var current = root.TryGetProperty("c", out var cEl) && cEl.ValueKind == JsonValueKind.Number
-                ? cEl.GetDecimal()
-                : 0m;
-
-            if (current == 0m &&
-                root.TryGetProperty("pc", out var pcEl) &&
-                pcEl.ValueKind == JsonValueKind.Number)
-            {
-                current = pcEl.GetDecimal();
+                current = response.PreviousClose;
             }
 
             if (current == 0m)
@@ -94,15 +136,13 @@ public sealed class FinnhubMarketDataProvider(
                 return null;
             }
 
-            long unixSeconds = 0;
-            if (root.TryGetProperty("t", out var tEl) && tEl.ValueKind == JsonValueKind.Number)
-                unixSeconds = tEl.GetInt64();
-
-            var asOf = unixSeconds > 0
-                ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds)
+            var asOf = response.Timestamp > 0
+                ? DateTimeOffset.FromUnixTimeSeconds(response.Timestamp)
                 : DateTimeOffset.UtcNow;
 
-            return new PriceQuote(symbol, current, "USD", asOf);
+            var prevClose = response.PreviousClose > 0m ? response.PreviousClose : (decimal?)null;
+
+            return new PriceQuote(symbol, current, "USD", asOf, prevClose);
         }
         catch (OperationCanceledException)
         {

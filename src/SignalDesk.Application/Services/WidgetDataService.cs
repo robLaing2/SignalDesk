@@ -1,7 +1,7 @@
 using SignalDesk.Application.Dtos;
 using SignalDesk.Application.Ports;
 using SignalDesk.Application.Widgets;
-using SignalDesk.Domain.Widgets;
+using SignalDesk.Core.Widgets;
 
 namespace SignalDesk.Application.Services;
 
@@ -53,10 +53,21 @@ public sealed class WidgetDataService
             .GetQuotesAsync([symbol], cancellationToken)
             .ConfigureAwait(false);
         var dtos = quotes
-            .Select(q => new PriceQuoteDto(q.Symbol, q.LastPrice, q.Currency, q.AsOf))
+            .Select(q => new PriceQuoteDto(q.Symbol, q.LastPrice, q.Currency, q.AsOf, q.PreviousClose))
             .ToList();
 
-        return new WidgetDataDto("price", dtos, null);
+        var history = await _market
+            .GetPriceHistoryAsync(symbol, cancellationToken)
+            .ConfigureAwait(false);
+        var historyDtos = history
+            .Select(h => new PriceHistoryPointDto(h.AsOf, h.Close))
+            .ToList();
+
+        // Finnhub /stock/candle is premium; free keys get HTTP 403 — interpolate from quote instead.
+        if (historyDtos.Count < 2 && dtos.Count > 0)
+            historyDtos = BuildSparklineFallbackFromQuote(dtos[0]).ToList();
+
+        return new WidgetDataDto("price", dtos, null, historyDtos);
     }
 
     private async Task<WidgetDataDto?> GetEconomicDataInternalAsync(
@@ -78,6 +89,31 @@ public sealed class WidgetDataService
             .ToList();
         var seriesList = new List<EconomicSeriesDto> { new(seriesId, dtos) };
 
-        return new WidgetDataDto("economic", null, seriesList);
+        return new WidgetDataDto("economic", null, seriesList, null);
+    }
+
+    /// <summary>
+    /// When historical candles are unavailable (e.g. Finnhub free tier), build a simple trend line
+    /// from previous close to last so the UI can still render a sparkline.
+    /// </summary>
+    private static IReadOnlyList<PriceHistoryPointDto> BuildSparklineFallbackFromQuote(PriceQuoteDto q)
+    {
+        const int n = 32;
+        var last = q.LastPrice;
+        var prev = q.PreviousClose ?? last;
+        if (prev == last)
+            prev = last * 0.999m;
+
+        var end = q.AsOf;
+        var list = new List<PriceHistoryPointDto>(n);
+        for (var i = 0; i < n; i++)
+        {
+            var frac = n <= 1 ? 1m : i / (decimal)(n - 1);
+            var price = prev + (last - prev) * frac;
+            var asOf = end.AddDays(-(n - 1 - i));
+            list.Add(new PriceHistoryPointDto(asOf, price));
+        }
+
+        return list;
     }
 }

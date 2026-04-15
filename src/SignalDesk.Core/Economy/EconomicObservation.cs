@@ -1,3 +1,3 @@
-namespace SignalDesk.Domain.Economy;
+namespace SignalDesk.Core.Economy;
 
 public sealed record EconomicObservation(DateOnly Date, decimal Value);

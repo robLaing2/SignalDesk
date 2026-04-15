@@ -1,9 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/SignalDesk.Application/SignalDesk.Application.csproj" />
-    <Project Path="src/SignalDesk.Domain/SignalDesk.Domain.csproj" />
+    <Project Path="src/SignalDesk.Core/SignalDesk.Core.csproj" />
     <Project Path="src/SignalDesk.Infrastructure/SignalDesk.Infrastructure.csproj" />
     <Project Path="src/SignalDesk.Presentation/SignalDesk.Presentation.csproj" />
-    <Project Path="src/SignalDesk.Web/SignalDesk.Web.csproj" />
   </Folder>
 </Solution>

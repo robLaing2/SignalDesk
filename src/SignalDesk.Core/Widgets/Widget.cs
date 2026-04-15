@@ -1,4 +1,4 @@
-namespace SignalDesk.Domain.Widgets;
+namespace SignalDesk.Core.Widgets;
 
 /// <summary>
 /// Dashboard tile: type selects how <see cref="ConfigurationJson"/> is interpreted (Application layer).

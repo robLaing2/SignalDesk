@@ -1,4 +1,4 @@
-using SignalDesk.Domain.Economy;
+using SignalDesk.Core.Economy;
 
 namespace SignalDesk.Application.Ports;
 

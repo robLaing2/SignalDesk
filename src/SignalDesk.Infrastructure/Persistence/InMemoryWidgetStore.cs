@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using SignalDesk.Application.Ports;
-using SignalDesk.Domain.Widgets;
+using SignalDesk.Core.Widgets;
 
 namespace SignalDesk.Infrastructure.Persistence;
 

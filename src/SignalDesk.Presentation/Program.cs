@@ -16,9 +16,18 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAuthentication(o =>
+{
+    // No default scheme specified yet.
+    // We allow anonymous access to all endpoints via FastEndpoints configurator.
+});
+builder.Services.AddAuthorization();
 
 builder.Services
-    .AddFastEndpoints(o => o.Assemblies = [typeof(ListWidgetsEndpoint).Assembly])
+    .AddFastEndpoints(o =>
+    {
+        o.Assemblies = [typeof(ListWidgetsEndpoint).Assembly];
+    })
     .SwaggerDocument(o =>
     {
         o.DocumentSettings = s =>
@@ -34,6 +43,9 @@ var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))
@@ -42,7 +54,13 @@ app.Use(async (context, next) =>
 });
 
 app
-    .UseFastEndpoints()
+    .UseFastEndpoints(o =>
+    {
+        o.Endpoints.Configurator = ep =>
+        {
+            ep.AllowAnonymous();
+        };
+    })
     .UseSwaggerGen();
 
 app.Run();

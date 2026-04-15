@@ -4,4 +4,5 @@ namespace SignalDesk.Application.Dtos;
 public sealed record WidgetDataDto(
     string Kind,
     IReadOnlyList<PriceQuoteDto>? Quotes,
-    IReadOnlyList<EconomicSeriesDto>? Series);
+    IReadOnlyList<EconomicSeriesDto>? Series,
+    IReadOnlyList<PriceHistoryPointDto>? PriceHistory);

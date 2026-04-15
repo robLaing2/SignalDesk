@@ -1,7 +1,8 @@
-namespace SignalDesk.Domain.Market;
+namespace SignalDesk.Core.Market;
 
 public sealed record PriceQuote(
     string Symbol,
     decimal LastPrice,
     string Currency,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf,
+    decimal? PreviousClose = null);

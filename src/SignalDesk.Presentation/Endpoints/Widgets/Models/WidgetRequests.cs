@@ -1,6 +1,6 @@
-using SignalDesk.Domain.Widgets;
+using SignalDesk.Core.Widgets;
 
-namespace SignalDesk.Presentation.Endpoints.Widgets;
+namespace SignalDesk.Presentation.Endpoints.Widgets.Models;
 
 public sealed class AddWidgetRequest
 {

@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Local API keys (copy appsettings.Development.example.json → appsettings.Development.json)
+**/appsettings.Development.json
+
 # User-specific files
 *.rsuser
 *.suo

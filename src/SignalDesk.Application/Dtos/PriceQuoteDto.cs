@@ -4,4 +4,5 @@ public sealed record PriceQuoteDto(
     string Symbol,
     decimal LastPrice,
     string Currency,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf,
+    decimal? PreviousClose);

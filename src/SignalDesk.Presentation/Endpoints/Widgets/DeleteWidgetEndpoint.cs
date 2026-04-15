@@ -1,5 +1,6 @@
 using FastEndpoints;
 using SignalDesk.Application.Services;
+using SignalDesk.Presentation.Endpoints.Widgets.Models;
 
 namespace SignalDesk.Presentation.Endpoints.Widgets;
 

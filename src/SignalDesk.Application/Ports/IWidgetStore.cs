@@ -1,4 +1,4 @@
-using SignalDesk.Domain.Widgets;
+using SignalDesk.Core.Widgets;
 
 namespace SignalDesk.Application.Ports;
 

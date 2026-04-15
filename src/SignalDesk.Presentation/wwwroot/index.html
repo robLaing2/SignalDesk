@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SignalDesk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/site.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-toolbar">
+        <div class="app-toolbar__brand" title="SignalDesk">
+          <span class="app-toolbar__mark" aria-hidden="true"></span>
+          <span class="app-toolbar__name">SignalDesk</span>
+        </div>
+
+        <form id="add-form" class="toolbar-add" autocomplete="off">
+          <label class="sr-only" for="widget-type">Type</label>
+          <select id="widget-type" class="toolbar-add__type" aria-label="Widget type">
+            <option value="price">Quote</option>
+            <option value="economicSeries">FRED</option>
+          </select>
+          <label class="sr-only" for="symbol">Symbol</label>
+          <input
+            id="symbol"
+            class="toolbar-add__field"
+            type="text"
+            placeholder="Symbol"
+            value="AAPL"
+            spellcheck="false"
+          />
+          <label class="sr-only" for="series-id">FRED series</label>
+          <input
+            id="series-id"
+            class="toolbar-add__field hidden"
+            type="text"
+            placeholder="Series ID"
+            value="UNRATE"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn-primary toolbar-add__submit">Add</button>
+          <span id="form-msg" class="toolbar-add__msg" aria-live="polite"></span>
+        </form>
+
+        <div class="app-toolbar__meta">
+          <span class="app-toolbar__hint">Drag tiles to reorder</span>
+          <a class="app-toolbar__link" href="/swagger">API</a>
+        </div>
+      </header>
+
+      <main class="dashboard">
+        <p id="list-status" class="dashboard__status" aria-live="polite"></p>
+        <ul id="widget-list" class="widget-list widget-grid" role="list"></ul>
+      </main>
+    </div>
+    <script src="/js/app.js" defer></script>
+  </body>
+</html>

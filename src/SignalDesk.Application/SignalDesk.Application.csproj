@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\SignalDesk.Domain\SignalDesk.Domain.csproj" />
+    <ProjectReference Include="..\SignalDesk.Core\SignalDesk.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

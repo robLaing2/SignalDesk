@@ -1,5 +1,5 @@
 using SignalDesk.Application.Ports;
-using SignalDesk.Domain.Economy;
+using SignalDesk.Core.Economy;
 
 namespace SignalDesk.Infrastructure.Economy;
 

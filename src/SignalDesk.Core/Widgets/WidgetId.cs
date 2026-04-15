@@ -1,4 +1,4 @@
-namespace SignalDesk.Domain.Widgets;
+namespace SignalDesk.Core.Widgets;
 
 public readonly record struct WidgetId(Guid Value)
 {

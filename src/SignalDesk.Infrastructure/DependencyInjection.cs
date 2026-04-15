@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Refit;
 using SignalDesk.Application.Ports;
 using SignalDesk.Infrastructure.Economy;
 using SignalDesk.Infrastructure.MarketData;
@@ -25,11 +26,12 @@ public static class DependencyInjection
         }
         else
         {
-            services.AddHttpClient("Finnhub", (sp, client) =>
-            {
-                client.BaseAddress = new Uri("https://finnhub.io/api/v1/");
-                client.Timeout = TimeSpan.FromSeconds(30);
-            });
+            services.AddRefitClient<IFinnhubApi>()
+                .ConfigureHttpClient(c =>
+                {
+                    c.BaseAddress = new Uri("https://finnhub.io/api/v1/");
+                    c.Timeout = TimeSpan.FromSeconds(30);
+                });
             services.AddSingleton<IMarketDataProvider, FinnhubMarketDataProvider>();
         }
 
@@ -40,10 +42,10 @@ public static class DependencyInjection
         }
         else
         {
-            services.AddHttpClient("Fred", (_, client) =>
+            services.AddHttpClient("Fred", c =>
             {
-                client.BaseAddress = new Uri("https://api.stlouisfed.org/fred/");
-                client.Timeout = TimeSpan.FromSeconds(45);
+                c.BaseAddress = new Uri("https://api.stlouisfed.org/fred/");
+                c.Timeout = TimeSpan.FromSeconds(45);
             });
             services.AddSingleton<IEconomicDataProvider, FredEconomicDataProvider>();
         }
